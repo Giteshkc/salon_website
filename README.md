@@ -11,6 +11,10 @@ A responsive salon site with a React/Vite frontend, Express API, and SQLite book
 
 For a production build, run `npm run build` then `npm start`. Express serves the built site and API from the same origin. Put the app behind HTTPS and use a persistent disk for `salon.sqlite`; serverless hosts such as Vercel do not provide persistent local SQLite storage. For serverless or multiple app instances, move the database to managed Postgres/Supabase and replace SQLite transactions with a database transaction or exclusion constraint before deployment.
 
+### Cloudflare Pages frontend
+
+Cloudflare Pages static hosting does not run this Express server or provide persistent SQLite storage. Deploy the Node API and database separately (on a Node host with a persistent disk, or migrate the API to Cloudflare Workers with D1). Set `VITE_API_URL` in the Pages build environment to the API origin, such as `https://api.example.com` (or the API base ending in `/api`), and rebuild/redeploy Pages. On the API host, set `ALLOWED_ORIGINS` to the exact Pages domain and `PUBLIC_URL` to the public salon website URL. The API must be running and seeded; setting frontend variables alone does not create the backend.
+
 ## Content and settings
 
 - Edit the seed lists in `server/index.js` to change the initial 12 services, 4 stylists, their working hours, and sample reviews. Seeds run only when the relevant table is empty. Prices are stored and displayed in Nepalese rupees.
