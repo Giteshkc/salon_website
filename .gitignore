@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.env
+salon.sqlite
+salon.sqlite-shm
+salon.sqlite-wal
+npm-debug.log*
