@@ -11,16 +11,23 @@ A responsive salon site with a React/Vite frontend, Express API, and SQLite book
 
 For a production build, run `npm run build` then `npm start`. Express serves the built site and API from the same origin. Put the app behind HTTPS and use a persistent disk for `salon.sqlite`; serverless hosts such as Vercel do not provide persistent local SQLite storage. For serverless or multiple app instances, move the database to managed Postgres/Supabase and replace SQLite transactions with a database transaction or exclusion constraint before deployment.
 
-### Cloudflare Pages frontend
+### Deploy to the existing Cloudflare Worker
 
-Cloudflare Pages static hosting does not run this Express server or provide persistent SQLite storage. Deploy the Node API and database separately (on a Node host with a persistent disk, or migrate the API to Cloudflare Workers with D1). Set `VITE_API_URL` in the Pages build environment to the API origin, such as `https://api.example.com` (or the API base ending in `/api`), and rebuild/redeploy Pages. On the API host, set `ALLOWED_ORIGINS` to the exact Pages domain and `PUBLIC_URL` to the public salon website URL. The API must be running and seeded; setting frontend variables alone does not create the backend.
+This repository now includes a Cloudflare Worker API in `worker/index.js` and a D1 seed/schema migration in `migrations/0001_init.sql`. The React bundle is served as Worker static assets, and `/api/*` is handled by the Worker. This removes the need for a separate API origin and `VITE_API_URL` when deployed to the same Worker.
+
+1. Create a D1 database named `salon-website-db` in Cloudflare, then replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.jsonc` with its database ID.
+2. Apply the schema and sample data with `npm run migrate:cf` after Wrangler is authenticated to the correct Cloudflare account.
+3. Set Worker variables/secrets in the Cloudflare dashboard: `ADMIN_PASSWORD`, `PUBLIC_URL`, `SALON_NAME`, `SALON_EMAIL`, `MAIL_FROM`, and (if sending email) `RESEND_API_KEY`.
+4. In Workers Builds, use `npm run build` for the build command and `npm run deploy:cf` for the deploy command. Enable the production `workers.dev` URL under Domains.
+
+Cloudflare Workers cannot use the local Express/SQLite SMTP transport. The Worker stores bookings in D1 and sends email through Resend when configured; set a verified sender for `MAIL_FROM`. Local development can continue using Express/SQLite with `npm run dev`.
 
 ## Content and settings
 
 - Edit the seed lists in `server/index.js` to change the initial 12 services, 4 stylists, their working hours, and sample reviews. Seeds run only when the relevant table is empty. Prices are stored and displayed in Nepalese rupees.
 - Replace placeholder copy, phone, email, address, WhatsApp number, booking policy, map, and photos in `src/main.jsx` and `index.html`.
 - Replace the Unsplash image URLs with salon-owned images before launch. Keep descriptive `alt` text.
-- Configure SMTP variables in `.env` for booking email confirmations and contact form delivery. Without SMTP, bookings still save and the confirmation screen works, but email delivery is not enabled.
+- For local Express email, configure SMTP variables in `.env`. For the Cloudflare Worker, use `RESEND_API_KEY` and a verified `MAIL_FROM`. Without an email provider configured, bookings still save and the confirmation screen works, but email delivery is not enabled.
 - If the browser frontend is hosted on a different origin than the API, list its exact origin(s) in `ALLOWED_ORIGINS` separated by commas. Same-origin deployment needs no CORS setting.
 - The admin entry is in the footer under “Studio sign in”. Change the temporary password before exposing the site. Configure `PUBLIC_URL` to your canonical HTTPS URL so cancellation links point to the live site.
 - Admin tools include day/week/month appointment lists, appointment status changes, customer visit history, basic aggregate metrics, service price/duration edits, stylist working-day/hour edits, and salon/stylist time-off blocks. Appointment rescheduling is not yet available from the dashboard. Create custom admin access before giving staff credentials to more than one person.
@@ -43,7 +50,7 @@ The database schema is created automatically in `server/index.js`:
 
 ## Deploy
 
-Deploy to a Node host that supports a persistent volume (for example Render, Railway, or a small VPS), set the environment variables in `.env.example`, set `PUBLIC_URL`, and attach a durable volume for the SQLite file. Configure SMTP with a verified sender. Configure automated backups for the database volume. For a Vercel/Netlify frontend, deploy the API/database separately and point the Vite `API` base URL at it; use managed Postgres for production rather than local SQLite.
+For Cloudflare, follow the D1 and Workers Builds steps above. To host the original Express version instead, use a Node host with a persistent volume, set the variables in `.env.example`, and configure a verified SMTP sender. Back up the SQLite database regularly.
 
 ## Current scope
 
