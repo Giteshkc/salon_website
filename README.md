@@ -18,7 +18,7 @@ This repository now includes a Cloudflare Worker API in `worker/index.js` and a 
 1. Create a D1 database named `salon-website-db` in Cloudflare, then replace `REPLACE_WITH_D1_DATABASE_ID` in `wrangler.jsonc` with its database ID.
 2. Apply the schema and sample data with `npm run migrate:cf` after Wrangler is authenticated to the correct Cloudflare account.
 3. Set Worker variables/secrets in the Cloudflare dashboard: `ADMIN_PASSWORD`, `PUBLIC_URL`, `SALON_NAME`, `SALON_EMAIL`, `MAIL_FROM`, and (if sending email) `RESEND_API_KEY`.
-4. In Workers Builds, use `npm run build` for the build command and `npm run deploy:cf` for the deploy command. Enable the production `workers.dev` URL under Domains.
+4. In Workers Builds, set the deploy command to `npm run deploy:cf`. That command runs the Vite build first and then deploys the Worker and assets. If you configure a separate build command, use `npm run build`; the deploy command can then be `npx wrangler deploy`. Enable the production `workers.dev` URL under Domains.
 
 Cloudflare Workers cannot use the local Express/SQLite SMTP transport. The Worker stores bookings in D1 and sends email through Resend when configured; set a verified sender for `MAIL_FROM`. Local development can continue using Express/SQLite with `npm run dev`.
 
